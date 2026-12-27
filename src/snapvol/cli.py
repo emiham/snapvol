@@ -3,6 +3,7 @@ import asyncio
 import socket
 import sys
 
+import argcomplete
 import snapcast.control
 
 from . import (
@@ -23,6 +24,30 @@ def parse_volume(s):
         )
 
 
+async def target_names(host, groups):
+    server = snapcast.control.Snapserver(asyncio.get_running_loop(), host)
+    try:
+        # Tab completion should not leave the shell waiting for an offline host.
+        await asyncio.wait_for(server.start(), timeout=1)
+        targets = server.groups if groups else server.clients
+        return sorted(
+            {
+                name
+                for target in targets
+                for name in (target.friendly_name, target.identifier)
+                if name and name.isprintable()
+            }
+        )
+    except (OSError, asyncio.TimeoutError):
+        return []
+    finally:
+        server.stop()
+
+
+def complete_targets(action, parsed_args, **kwargs):
+    return asyncio.run(target_names(parsed_args.host, action.dest == "groups"))
+
+
 def build_parser():
     parser = argparse.ArgumentParser(
         prog="snapvol", description="Control Snapcast volume"
@@ -41,7 +66,7 @@ def build_parser():
         dest="clients",
         metavar="NAME",
         help="client to target (repeatable)",
-    )
+    ).completer = complete_targets
     common.add_argument(
         "-g",
         "--group",
@@ -49,7 +74,7 @@ def build_parser():
         dest="groups",
         metavar="NAME",
         help="group to target (repeatable)",
-    )
+    ).completer = complete_targets
     common.add_argument(
         "-x",
         "--exclude",
@@ -57,7 +82,7 @@ def build_parser():
         dest="excluded",
         metavar="NAME",
         help="client to leave out (repeatable)",
-    )
+    ).completer = complete_targets
 
     sub = parser.add_subparsers(dest="verb", metavar="ACTION")
 
@@ -114,7 +139,9 @@ async def run(args):
 
 
 def main():
-    args = build_parser().parse_args()
+    parser = build_parser()
+    argcomplete.autocomplete(parser, default_completer=None)
+    args = parser.parse_args()
     try:
         asyncio.run(run(args))
     except (ConnectionRefusedError, TimeoutError, socket.gaierror) as e:

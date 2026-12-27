@@ -34,3 +34,26 @@ options:
 ```bash
 pip install snapvol
 ```
+
+### Shell completion
+
+Enable completion for the current shell with one of these commands. To keep
+it enabled, add the corresponding line to your shell's startup file. The
+`register-python-argcomplete` command comes with the argcomplete dependency.
+
+```bash
+# Bash
+eval "$(register-python-argcomplete --shell bash snapvol)"
+
+# Zsh (after compinit)
+eval "$(register-python-argcomplete --shell zsh snapvol)"
+
+# Fish
+register-python-argcomplete --shell fish snapvol | source
+```
+
+Tab after `-c` or `-x` completes client names and identifiers. After `-g`
+it completes groups. For example, try `snapvol -H stereo volume 40 -c`
+followed by a space and Tab. These lookups query the selected Snapserver
+each time and time out after one second. Completing subcommands and flags
+does not require a server.

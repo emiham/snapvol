@@ -4,7 +4,7 @@ import locale
 import os
 import sys
 
-HELP = "j/k select  h/l volume  H/L fine  0-9 set  m mute  q quit"
+HELP = "j/k move  g/G first/last  h/l vol  H/L fine  0-9 set  m mute  q quit"
 FILLED = "━"
 EMPTY = "╌"
 CARD = 3
@@ -90,7 +90,8 @@ class Mixer:
                 end = ys[i] + CARD
                 if start < self.scroll:
                     self.scroll = start
-                elif end > self.scroll + body:
+                # Keep the client visible even if its group header cannot fit.
+                if end > self.scroll + body:
                     self.scroll = end - body
         self.scroll = max(0, min(self.scroll, y - body))
 
@@ -111,6 +112,8 @@ class Mixer:
                 verb = "hide" if self.show_offline else "show"
                 noun = "client" if offline == 1 else "clients"
                 footer += f"  o {verb} {offline} offline {noun}"
+            if len(footer) >= self.width:
+                footer = footer.replace("  ", " ")
             self.put(height - 1, 0, footer, curses.A_DIM)
         screen.refresh()
 
@@ -178,6 +181,10 @@ class Mixer:
             self.selected = ids[min(i + 1, len(ids) - 1)]
         elif key in (ord("k"), curses.KEY_UP):
             self.selected = ids[max(i - 1, 0)]
+        elif key == ord("g"):
+            self.selected = ids[0]
+        elif key == ord("G"):
+            self.selected = ids[-1]
         elif key in (ord("l"), curses.KEY_RIGHT):
             self.change(c, c.volume + 5)
         elif key in (ord("h"), curses.KEY_LEFT):

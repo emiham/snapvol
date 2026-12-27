@@ -27,6 +27,9 @@ options:
 
 ### Interactive mode
 
+Use `j`/`k` to move down/up and `g`/`G` to jump to the first/last client.
+Offline clients are skipped unless you show them with `o`.
+
 ![Interactive mode](screenshot.png)
 
 ## Installation
